@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>共同钱包 · 爱情树</title>
+<link rel="preconnect" href="https://fonts.googleapis.cn">
+<link rel="preconnect" href="https://fonts.gstatic.cn" crossorigin>
+<link href="https://fonts.googleapis.cn/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#121211; --bg-soft:#1a1716;
+    --surface:#201E1E; --surface-2:#262321;
+    --border:#493E3C; --border-soft:#34302e;
+    --muted:#72706D; --text:#B0BAB4; --text-dim:#8a8782;
+    --p1:#E0926B; --p1-soft:#3a2a20;
+    --p2:#B8A06A; --p2-soft:#332e20;
+    --out:#C47A6C; --out-soft:#3a2622;
+    --leaf1:#8cb36e; --leaf2:#5f8a52; --leaf3:#466b3c;
+    --trunk:#6b4a3a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:'Noto Sans SC',system-ui,sans-serif;font-weight:400;line-height:1.5;
+    overflow-x:hidden;
+    background-image:
+      radial-gradient(1100px 560px at 50% -8%, rgba(224,146,107,.07), transparent 60%),
+      radial-gradient(800px 480px at 100% 8%, rgba(140,179,110,.05), transparent 55%);
+  }
+  .num{font-family:'Fraunces',serif;font-variant-numeric:tabular-nums}
+  .app{max-width:560px;margin:0 auto;min-height:100%;position:relative;padding-bottom:120px}
+
+  /* ===== 顶部栏 ===== */
+  .topbar{position:sticky;top:0;z-index:30;padding:16px 22px 8px;
+    background:linear-gradient(180deg,rgba(18,18,17,.92) 0%,rgba(18,18,17,.7) 75%,rgba(18,18,17,0) 100%);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
+  .topbar-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .brand{display:flex;align-items:center;gap:9px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:500;white-space:nowrap}
+  .brand .dot{width:7px;height:7px;border-radius:50%;background:var(--leaf1);box-shadow:0 0 0 3px rgba(140,179,110,.15)}
+  .roomchip{display:flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--border-soft);border-radius:20px;padding:5px 12px;cursor:pointer;transition:.2s;max-width:60%}
+  .roomchip:hover{border-color:var(--border)}
+  .roomchip .ico{font-size:13px}
+  .roomchip .rn{font-size:13px;font-weight:600;color:var(--text);letter-spacing:.06em}
+  .roomchip .copy{font-size:10px;color:var(--muted)}
+  .reset-btn{background:none;border:1px solid var(--border-soft);color:var(--muted);font-size:11px;padding:5px 10px;border-radius:20px;cursor:pointer;letter-spacing:.05em;transition:.2s;font-family:inherit;white-space:nowrap}
+  .reset-btn:hover{color:var(--text);border-color:var(--border)}
+
+  /* ===== 树舞台 ===== */
+  .stage{position:relative;margin:2px 10px 0;height:330px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden}
+  .tree-svg{width:100%;max-width:380px;height:290px;display:block;overflow:visible}
+  #tree{transform-origin:200px 330px;transition:transform .9s cubic-bezier(.2,.9,.3,1.2)}
+  #tree.grow{animation:bounce .9s cubic-bezier(.2,.9,.3,1.2)}
+  @keyframes bounce{0%{transform:scale(var(--s))}30%{transform:scale(calc(var(--s)*1.06))}60%{transform:scale(calc(var(--s)*.98))}100%{transform:scale(var(--s))}}
+  .stage-tag{position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+  .accum{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
+  .accum .cur{font-size:.5em;color:var(--muted);margin-right:3px;font-weight:500}
+  .accum .v{font-size:30px;font-weight:600;color:#EDE6DC;letter-spacing:-.01em}
+  .accum .lbl{font-size:11px;color:var(--muted);letter-spacing:.12em;margin-top:2px}
+  .drop{position:absolute;top:-10px;width:8px;height:11px;background:linear-gradient(180deg,#9fd0ff,#5aa9e6);border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;opacity:.9;pointer-events:none;animation:fall .9s ease-in forwards}
+  @keyframes fall{0%{transform:translateY(-10px) scale(.6);opacity:0}20%{opacity:.95}100%{transform:translateY(280px) scale(1);opacity:0}}
+  .splash{position:absolute;width:14px;height:6px;border-radius:50%;background:rgba(159,208,255,.5);pointer-events:none;animation:splash .5s ease-out forwards}
+  @keyframes splash{0%{transform:scale(.3);opacity:.8}100%{transform:scale(2.2);opacity:0}}
+
+  /* ===== 余额条 ===== */
+  .balbar{margin:4px 22px 0;display:flex;align-items:baseline;justify-content:center;gap:14px;flex-wrap:wrap}
+  .balbar .big{font-size:26px;font-weight:600;color:#EDE6DC}
+  .balbar .big .cur{font-size:.5em;color:var(--muted);margin-right:3px}
+  .balbar .sub{font-size:12px;color:var(--text-dim)}
+  .balbar .sub b{color:var(--text);font-weight:500}
+
+  /* ===== 统计 ===== */
+  .stats{margin:14px 22px 0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .stat{background:var(--surface);border:1px solid var(--border-soft);border-radius:16px;padding:13px 12px;transition:transform .25s,border-color .25s}
+  .stat:hover{transform:translateY(-2px);border-color:var(--border)}
+  .stat-label{font-size:11px;letter-spacing:.06em;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .stat-avatar{width:12px;height:12px;border-radius:50%;display:inline-block}
+  .stat.p1 .stat-avatar{background:var(--p1)} .stat.p2 .stat-avatar{background:var(--p2)} .stat.out .stat-avatar{background:var(--out)}
+  .stat-val{font-size:20px;font-weight:600;margin-top:6px;color:#EDE6DC}
+  .stat-val .cur{font-size:.55em;color:var(--muted);margin-right:2px;font-weight:500}
+  .stat-name{margin-top:2px;font-size:12px;color:var(--text-dim);background:none;border:none;font-family:inherit;width:100%;cursor:text;padding:0;outline:none}
+  .stat-name:focus{color:var(--text);border-bottom:1px dashed var(--border)}
+
+  /* ===== 明细 ===== */
+  .section-title{margin:24px 22px 12px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:10px}
+  .section-title::after{content:"";flex:1;height:1px;background:var(--border-soft)}
+  .list{margin:0 22px;display:flex;flex-direction:column;gap:8px}
+  .item{background:var(--surface);border:1px solid var(--border-soft);border-radius:14px;padding:13px;display:flex;align-items:center;gap:12px;animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+  @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+  .item .ic{width:34px;height:34px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .item.in.p1 .ic{background:var(--p1-soft);color:var(--p1)}
+  .item.in.p2 .ic{background:var(--p2-soft);color:var(--p2)}
+  .item.out .ic{background:var(--out-soft);color:var(--out)}
+  .item-body{flex:1;min-width:0}
+  .item-top{display:flex;align-items:baseline;gap:8px}
+  .item-who{font-size:14px;font-weight:500;color:#EDE6DC}
+  .item-tag{font-size:10px;letter-spacing:.06em;border:1px solid;padding:1px 7px;border-radius:8px}
+  .item.in .item-tag{color:var(--p1);border-color:var(--p1-soft)}
+  .item.in.p2 .item-tag{color:var(--p2);border-color:var(--p2-soft)}
+  .item.out .item-tag{color:var(--out);border-color:var(--out-soft)}
+  .item-time{font-size:11px;color:var(--muted);margin-top:3px}
+  .item-amt{font-size:17px;font-weight:600;white-space:nowrap}
+  .item.in .item-amt{color:var(--p1)} .item.in.p2 .item-amt{color:var(--p2)} .item.out .item-amt{color:var(--out)}
+  .item-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px;padding:4px 6px;border-radius:6px;opacity:0;transition:.2s;line-height:1}
+  .item:hover .item-del{opacity:1} .item-del:hover{color:var(--out);background:var(--out-soft)}
+  .empty{margin:16px 22px;text-align:center;padding:34px 20px;border:1px dashed var(--border-soft);border-radius:16px;color:var(--muted);font-size:13px}
+  .empty .big{font-size:28px;margin-bottom:8px;opacity:.6}
+
+  /* ===== 底部操作 ===== */
+  .actions{position:fixed;left:0;right:0;bottom:0;z-index:30;max-width:560px;margin:0 auto;padding:14px 22px 22px;background:linear-gradient(0deg,var(--bg) 30%,rgba(18,18,17,0) 100%);display:flex;gap:12px}
+  .btn{flex:1;border:none;border-radius:14px;padding:15px 0;cursor:pointer;font-family:inherit;font-size:15px;font-weight:500;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,filter .2s}
+  .btn:active{transform:scale(.97)}
+  .btn-in{background:linear-gradient(135deg,var(--leaf1),var(--leaf2));color:#10201a;box-shadow:0 6px 18px rgba(140,179,110,.25)}
+  .btn-in:hover{filter:brightness(1.07)}
+  .btn-out{background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
+  .btn-out:hover{border-color:var(--out)}
+  .btn svg{width:17px;height:17px}
+
+  /* ===== 通用遮罩/弹层 ===== */
+  .mask{position:fixed;inset:0;background:rgba(8,7,6,.6);backdrop-filter:blur(4px);z-index:50;display:none;align-items:flex-end;justify-content:center;animation:fade .2s}
+  .mask.center{align-items:center;padding:20px}
+  .mask.show{display:flex}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .sheet{width:100%;max-width:560px;background:var(--surface);border:1px solid var(--border);border-bottom:none;border-radius:22px 22px 0 0;padding:22px 22px 28px;animation:slideUp .3s cubic-bezier(.2,.8,.2,1)}
+  .card{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:28px 24px;animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+  @keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+  .sheet-handle{width:38px;height:4px;border-radius:3px;background:var(--border);margin:0 auto 16px}
+  .sheet-title{font-size:17px;font-weight:600;color:#EDE6DC;margin-bottom:3px}
+  .sheet-sub{font-size:12px;color:var(--muted);margin-bottom:18px}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px;letter-spacing:.04em}
+  .field input{width:100%;background:var(--bg-soft);border:1px solid var(--border-soft);color:var(--text);font-family:inherit;font-size:16px;padding:13px 14px;border-radius:11px;outline:none;transition:.2s}
+  .field input:focus{border-color:var(--p1)}
+  .field input::placeholder{color:var(--muted)}
+  .field input[type=number]{font-family:'Fraunces',serif;font-size:22px;font-weight:600;color:#EDE6DC}
+  .who-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .who-opt{background:var(--bg-soft);border:1px solid var(--border-soft);border-radius:12px;padding:14px;cursor:pointer;text-align:center;transition:.2s;position:relative}
+  .who-opt .av{width:22px;height:22px;border-radius:50%;margin:0 auto 7px}
+  .who-opt .nm{font-size:14px;color:var(--text);font-weight:500}
+  .who-opt.p1 .av{background:var(--p1)} .who-opt.p2 .av{background:var(--p2)}
+  .who-opt.sel.p1{border-color:var(--p1);background:var(--p1-soft)}
+  .who-opt.sel.p2{border-color:var(--p2);background:var(--p2-soft)}
+  .who-opt.sel::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%}
+  .who-opt.sel.p1::after{background:var(--p1)} .who-opt.sel.p2::after{background:var(--p2)}
+  .random-hint{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+  .sheet-actions{display:flex;gap:10px;margin-top:6px}
+  .sheet-actions .btn{flex:1}
+  .btn-cancel{background:var(--bg-soft);color:var(--text-dim);border:1px solid var(--border-soft)}
+  .btn-cancel:hover{color:var(--text);border-color:var(--border)}
+  .btn-confirm{background:linear-gradient(135deg,var(--leaf1),var(--leaf2));color:#10201a}
+  .sheet.mode-out .btn-confirm{background:linear-gradient(135deg,var(--out),#a85f50);color:#fff}
+  .sheet.mode-out input:focus{border-color:var(--out)}
+  .toast{position:fixed;top:60px;left:50%;transform:translateX(-50%) translateY(-20px);background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:9px 16px;border-radius:20px;font-size:13px;z-index:60;opacity:0;transition:.3s;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ===== 房间选择卡片 ===== */
+  .card-logo{text-align:center;margin-bottom:6px}
+  .card-logo .tree-emoji{font-size:42px;line-height:1}
+  .card h1{font-size:20px;font-weight:600;color:#EDE6DC;text-align:center;letter-spacing:.02em}
+  .card p.sub{font-size:12px;color:var(--muted);text-align:center;margin:6px 0 22px}
+  .room-actions{display:flex;flex-direction:column;gap:10px}
+  .big-btn{width:100%;border:none;border-radius:13px;padding:15px;cursor:pointer;font-family:inherit;font-size:15px;font-weight:500;transition:.2s;display:flex;align-items:center;justify-content:center;gap:9px}
+  .big-btn.primary{background:linear-gradient(135deg,var(--leaf1),var(--leaf2));color:#10201a}
+  .big-btn.primary:hover{filter:brightness(1.07)}
+  .big-btn.ghost{background:var(--bg-soft);color:var(--text);border:1px solid var(--border-soft)}
+  .big-btn.ghost:hover{border-color:var(--border)}
+  .big-btn:active{transform:scale(.98)}
+  .gen-room{text-align:center;margin:14px 0}
+  .gen-room .lbl{font-size:11px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+  .gen-room .num-big{font-family:'Fraunces',serif;font-size:44px;font-weight:700;color:#EDE6DC;letter-spacing:.18em;margin:4px 0}
+  .gen-room .tip{font-size:11px;color:var(--text-dim)}
+  .card input.room-input{width:100%;background:var(--bg-soft);border:1px solid var(--border-soft);color:var(--text);font-family:'Fraunces',serif;font-size:30px;font-weight:600;text-align:center;letter-spacing:.15em;padding:14px;border-radius:12px;outline:none;margin:10px 0}
+  .card input.room-input:focus{border-color:var(--leaf1)}
+  .card-note{font-size:11px;color:var(--muted);text-align:center;line-height:1.6;margin-top:14px;padding-top:14px;border-top:1px solid var(--border-soft)}
+  .loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:80;color:var(--muted);font-size:13px;letter-spacing:.1em}
+  @media (max-width:380px){.stats{gap:8px}.stat{padding:11px 9px}.stat-val{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="loading" id="loading">加载中…</div>
+
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand"><span class="dot"></span>共同钱包 · 爱情树</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="roomchip" id="roomChip" title="点击复制邀请链接">
+          <span class="ico">🏠</span><span class="rn" id="roomNum">------</span><span class="copy">复制</span>
+        </div>
+        <button class="reset-btn" id="resetBtn">清空</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="stage-tag" id="stageTag">种子 · 等待发芽</div>
+    <svg class="tree-svg" viewBox="0 0 400 360" id="treeSvg">
+      <ellipse cx="200" cy="346" rx="150" ry="16" fill="#2a241f"/>
+      <ellipse cx="200" cy="342" rx="120" ry="10" fill="#332b24"/>
+      <g id="tree">
+        <path d="M196 340 C 192 280, 208 250, 200 200 L 214 200 C 222 250, 208 285, 204 340 Z" fill="url(#trunkG)"/>
+        <path d="M198 330 C 196 290, 206 265, 201 215" stroke="#7a5643" stroke-width="2" fill="none" opacity=".5"/>
+        <g id="crown">
+          <circle cx="200" cy="180" r="70" fill="url(#leafG3)"/>
+          <circle cx="165" cy="205" r="52" fill="url(#leafG2)"/>
+          <circle cx="237" cy="200" r="56" fill="url(#leafG2)"/>
+          <circle cx="200" cy="150" r="48" fill="url(#leafG1)"/>
+          <circle cx="178" cy="165" r="30" fill="url(#leafG1)" opacity=".9"/>
+          <circle cx="225" cy="160" r="32" fill="url(#leafG1)" opacity=".9"/>
+        </g>
+      </g>
+      <defs>
+        <linearGradient id="trunkG" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#5a3d2e"/><stop offset=".5" stop-color="#7a5643"/><stop offset="1" stop-color="#4e3427"/>
+        </linearGradient>
+        <radialGradient id="leafG1" cx=".4" cy=".35"><stop offset="0" stop-color="#a8cf8a"/><stop offset="1" stop-color="#7aa85f"/></radialGradient>
+        <radialGradient id="leafG2" cx=".4" cy=".35"><stop offset="0" stop-color="#8cb36e"/><stop offset="1" stop-color="#5f8a52"/></radialGradient>
+        <radialGradient id="leafG3" cx=".4" cy=".35"><stop offset="0" stop-color="#6f9a54"/><stop offset="1" stop-color="#466b3c"/></radialGradient>
+      </defs>
+    </svg>
+    <div class="accum"><div class="v num"><span class="cur">¥</span><span id="accumIn">0</span></div><div class="lbl">已浇水累计</div></div>
+  </div>
+
+  <div class="balbar">
+    <span class="big num"><span class="cur">¥</span><span id="balance">0.00</span></span>
+    <span class="sub">当前余额 · 共取出 <b class="num" id="totalOut">0.00</b></span>
+  </div>
+
+  <section class="stats">
+    <div class="stat p1">
+      <div class="stat-label"><span class="stat-avatar"></span>浇水</div>
+      <div class="stat-val num"><span class="cur">¥</span><span id="in1">0</span></div>
+      <input class="stat-name" id="name1" value="我" maxlength="6" />
+    </div>
+    <div class="stat p2">
+      <div class="stat-label"><span class="stat-avatar"></span>浇水</div>
+      <div class="stat-val num"><span class="cur">¥</span><span id="in2">0</span></div>
+      <input class="stat-name" id="name2" value="TA" maxlength="6" />
+    </div>
+    <div class="stat out">
+      <div class="stat-label"><span class="stat-avatar"></span>已取出</div>
+      <div class="stat-val num"><span class="cur">¥</span><span id="outStat">0.00</span></div>
+      <div style="margin-top:2px;font-size:12px;color:var(--text-dim);height:20px;line-height:20px">—</div>
+    </div>
+  </section>
+
+  <div class="section-title">明细记录</div>
+  <div class="list" id="list"></div>
+  <div class="empty" id="empty" style="display:none"><div class="big">🌱</div>给小树浇第一滴水吧</div>
+
+  <div class="actions">
+    <button class="btn btn-in" id="btnIn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2.5 4 5 6.5 5 10a5 5 0 0 1-10 0c0-3.5 2.5-6 5-10z"/></svg>
+      浇水
+    </button>
+    <button class="btn btn-out" id="btnOut">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+      取出
+    </button>
+  </div>
+</div>
+
+<!-- 浇水/取出弹层 -->
+<div class="mask" id="mask">
+  <div class="sheet" id="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="sheetTitle">给树浇水</div>
+    <div class="sheet-sub" id="sheetSub">这次是谁来浇水？</div>
+    <div class="field" id="whoField">
+      <div class="who-pick">
+        <div class="who-opt p1 sel" data-p="0"><div class="av"></div><div class="nm" id="whoName1">我</div></div>
+        <div class="who-opt p2" data-p="1"><div class="av"></div><div class="nm" id="whoName2">TA</div></div>
+      </div>
+      <div class="random-hint">💧 每次浇水随机投入 ¥5 ~ ¥20</div>
+    </div>
+    <div class="field" id="amtField" style="display:none">
+      <label>取出金额（元）</label>
+      <input type="number" id="amount" inputmode="decimal" placeholder="0.00" step="0.01" min="0" />
+    </div>
+    <div class="sheet-actions">
+      <button class="btn btn-cancel" id="btnCancel">取消</button>
+      <button class="btn btn-confirm" id="btnConfirm">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- 房间选择/创建弹层 -->
+<div class="mask center" id="roomMask">
+  <div class="card">
+    <div class="card-logo"><div class="tree-emoji">🌳</div></div>
+    <h1>共同钱包 · 爱情树</h1>
+    <p class="sub">和 TA 共用一棵树，一起浇水让它长大</p>
+    <div id="roomViewMain">
+      <div class="room-actions">
+        <button class="big-btn primary" id="btnCreate">🌱 创建新房间</button>
+        <button class="big-btn ghost" id="btnJoinView">🔑 加入已有房间</button>
+      </div>
+      <div class="card-note">房间号就是你们的共享密码<br/>两人输入同一个房间号即可共用一个钱包</div>
+    </div>
+    <div id="roomViewCreate" style="display:none">
+      <div class="gen-room">
+        <div class="lbl">你的房间号</div>
+        <div class="num-big" id="genRoomNum">000000</div>
+        <div class="tip">把这个号码告诉 TA，TA 选「加入房间」输入即可</div>
+      </div>
+      <div class="room-actions">
+        <button class="big-btn primary" id="btnCreateConfirm">开始使用</button>
+        <button class="big-btn ghost" id="btnCreateBack">返回</button>
+      </div>
+    </div>
+    <div id="roomViewJoin" style="display:none">
+      <div class="field"><label style="text-align:center">输入 TA 给你的房间号</label>
+        <input class="room-input" id="joinInput" inputmode="numeric" placeholder="000000" maxlength="10" />
+      </div>
+      <div class="room-actions">
+        <button class="big-btn primary" id="btnJoinConfirm">进入房间</button>
+        <button class="big-btn ghost" id="btnJoinBack">返回</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   在线存储：MantleDB（免注册，HTTP API，天然支持房间号路径）
+   每个房间 = 一个路径  /v2/{NS}/room/{房间号}
+   ============================================================ */
+const NS = 'cwallet-z8q4m2';   // 项目命名空间（带随机后缀，避免和他人撞名）
+const BASE = 'https://mantledb.sh/v2/' + NS + '/room/';
+let lastWriteAt = 0;           // 最近一次写入时间戳：MantleDB 写入后有读延迟，防止轮询用旧数据覆盖 UI
+
+const $ = s => document.querySelector(s);
+const fmt = n => Number(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtInt = n => Math.round(Number(n)).toLocaleString('zh-CN');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const emptyData = () => ({partners:['我','TA'], records:[]});
+const clone = d => JSON.parse(JSON.stringify(d));
+
+/* ========== 存储层 ========== */
+async function readRoom(room){
+  try{
+    const r = await fetch(BASE + encodeURIComponent(room));
+    if(r.status === 404) return null;
+    const j = await r.json();
+    if(!j || !Array.isArray(j.records)) return null;
+    return j;
+  }catch(e){ return null; }
+}
+async function putRoom(room, data){
+  // MantleDB: POST 用于创建或全量覆盖（PUT 对新路径会 404）
+  lastWriteAt = Date.now();   // 标记刚写入，轮询在窗口期内不覆盖 UI
+  await fetch(BASE + encodeURIComponent(room), {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)
+  });
+}
+const idsOf = arr => new Set((arr||[]).map(r=>r.id));
+// 读-改-写，带并发校验重试：确保我写入的记录都在服务端，否则重试（防两人同时操作互相覆盖）
+// MantleDB 写入后有短暂读延迟（最终一致性），因此 POST 后稍等再读，且返回值乐观取 next 保证 UI 立即更新
+async function mutateRoom(room, fn){
+  let next = null;
+  for(let i=0;i<5;i++){
+    const cur = (await readRoom(room)) || emptyData();
+    next = fn(clone(cur));
+    // 按 id 去重，避免重试时重复插入同一条记录
+    const seen = new Set();
+    next.records = (next.records||[]).filter(r => {
+      if(seen.has(r.id)) return false;
+      seen.add(r.id); return true;
+    });
+    await putRoom(room, next);
+    await new Promise(r=>setTimeout(r, 120));   // 等待写入对读可见
+    const check = await readRoom(room);
+    if(check){
+      const ci = idsOf(check.records), ni = idsOf(next.records);
+      let ok = true;
+      for(const id of ni){ if(!ci.has(id)){ ok=false; break; } }
+      if(ok) return check;
+    }
+    await new Promise(r=>setTimeout(r, 200));
+  }
+  return next;   // 重试耗尽仍乐观返回 next：POST 已成功，UI 立即更新，轮询会兜底修正
+}
+
+/* ========== 房间管理 ========== */
+let currentRoom = null;
+let state = emptyData();
+let lastTotalIn = -1;
+let picked = 0;
+let mode = 'in';
+let pollTimer = null;
+
+function showRoomView(name){
+  ['roomViewMain','roomViewCreate','roomViewJoin'].forEach(id=>{
+    $('#'+id).style.display = (id===name)?'':'none';
+  });
+}
+function openRoomPicker(){ $('#roomMask').classList.add('show'); showRoomView('roomViewMain'); }
+function closeRoomPicker(){ $('#roomMask').classList.remove('show'); }
+
+function enterRoom(room){
+  room = String(room).trim();
+  if(!room) return;
+  currentRoom = room;
+  localStorage.setItem('cw_room', room);
+  // URL 带上 ?room= 方便分享
+  const url = new URL(location.href);
+  url.searchParams.set('room', room);
+  history.replaceState(null,'',url.toString());
+  $('#roomNum').textContent = room;
+  closeRoomPicker();
+  lastTotalIn = -1;
+  lastWriteAt = 0;   // 切换房间后重置，确保新房间首次加载不被窗口期跳过
+  loadData();
+  if(pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(loadData, 3000);
+}
+function genRoomNumber(){
+  // 6 位随机数字
+  return String(Math.floor(100000 + Math.random()*900000));
+}
+
+/* ========== 渲染 ========== */
+function growthOf(t){ return Math.min(1, t/500); }
+function stageOf(t){
+  if(t<=0) return '种子 · 等待发芽';
+  if(t<30) return '发芽 · 冒出新芽';
+  if(t<120) return '幼苗 · 努力生长';
+  if(t<300) return '小树 · 日渐茁壮';
+  if(t<500) return '大树 · 枝繁叶茂';
+  return '参天 · 已长成';
+}
+function setState(d){
+  state = d || emptyData();
+  const in1 = state.records.filter(r=>r.type==='in'&&r.partner===0).reduce((s,r)=>s+r.amount,0);
+  const in2 = state.records.filter(r=>r.type==='in'&&r.partner===1).reduce((s,r)=>s+r.amount,0);
+  const out = state.records.filter(r=>r.type==='out').reduce((s,r)=>s+r.amount,0);
+  const totalIn = in1+in2;
+  renderNames();
+  setText('#in1', fmtInt(in1)); setText('#in2', fmtInt(in2));
+  setText('#outStat', fmt(out)); setText('#totalOut', fmt(out));
+  setText('#balance', fmt(totalIn-out));
+  renderTree(totalIn);
+  renderList();
+}
+function setText(id,v){ const el=$(id); if(el && el.textContent!==v) el.textContent=v; }
+
+function renderTree(totalIn){
+  const scale = 0.32 + growthOf(totalIn)*0.68;
+  const tree = $('#tree');
+  tree.style.setProperty('--s', scale);
+  tree.style.transform = `scale(${scale})`;
+  $('#stageTag').textContent = stageOf(totalIn);
+  setText('#accumIn', fmtInt(totalIn));
+  if(totalIn > lastTotalIn && lastTotalIn !== -1) playGrow();
+  lastTotalIn = totalIn;
+}
+function playGrow(){
+  const tree=$('#tree'); tree.classList.remove('grow'); void tree.offsetWidth; tree.classList.add('grow');
+  spawnDrops(7);
+}
+function spawnDrops(n){
+  const stage=$('#stage');
+  for(let i=0;i<n;i++){
+    const left=30+Math.random()*40;
+    const drop=document.createElement('span'); drop.className='drop';
+    drop.style.left=left+'%'; drop.style.animationDelay=(i*0.06)+'s';
+    stage.appendChild(drop);
+    setTimeout(()=>{
+      drop.remove();
+      const sp=document.createElement('span'); sp.className='splash';
+      sp.style.left=(left-1)+'%'; sp.style.bottom='40px';
+      stage.appendChild(sp); setTimeout(()=>sp.remove(),500);
+    }, 900+i*60);
+  }
+}
+function renderNames(){
+  state.partners.forEach((n,i)=>{
+    $('#name'+(i+1)).value=n; $('#whoName'+(i+1)).textContent=n;
+  });
+  document.querySelectorAll('.who-opt').forEach(o=>o.classList.toggle('sel', Number(o.dataset.p)===picked));
+}
+function fmtTime(t){
+  const d=new Date(t), now=new Date();
+  const pad=x=>String(x).padStart(2,'0'); const hm=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if(d.toDateString()===now.toDateString()) return '今天 '+hm;
+  const y=new Date(now); y.setDate(now.getDate()-1);
+  if(d.toDateString()===y.toDateString()) return '昨天 '+hm;
+  return `${d.getMonth()+1}月${d.getDate()}日 ${hm}`;
+}
+function renderList(){
+  const list=$('#list');
+  const recs=[...state.records].sort((a,b)=>b.time-a.time);
+  list.innerHTML='';
+  $('#empty').style.display = recs.length?'none':'block';
+  recs.forEach(r=>{
+    const el=document.createElement('div');
+    const isIn=r.type==='in'; const who=state.partners[r.partner]||'?';
+    el.className=`item ${r.type} ${isIn?(r.partner===0?'p1':'p2'):''}`;
+    const sign=isIn?'+':'−';
+    el.innerHTML=`
+      <div class="ic">${isIn?'💧':'↑'}</div>
+      <div class="item-body">
+        <div class="item-top"><span class="item-who">${isIn?who:'取出'}</span><span class="item-tag">${isIn?'浇水':'取出'}</span></div>
+        <div class="item-time">${fmtTime(r.time)}</div>
+      </div>
+      <div class="item-amt num">${sign}${isIn?fmtInt(r.amount):fmt(r.amount)}</div>
+      <button class="item-del" title="删除">×</button>`;
+    el.querySelector('.item-del').onclick=async ()=>{
+      if(!confirm('删除这条记录？')) return;
+      const d = await mutateRoom(currentRoom, cur=>{ cur.records = cur.records.filter(x=>x.id!==r.id); return cur; });
+      setState(d);
+    };
+    list.appendChild(el);
+  });
+}
+
+/* ========== 数据加载 ========== */
+async function loadData(){
+  if(!currentRoom) return;
+  // 刚写入后 2.5 秒内不信任轮询结果：MantleDB 读延迟可能返回旧数据，
+  // 若此时 setState 会把刚更新的 UI 覆盖回去，故跳过
+  if(Date.now() - lastWriteAt < 2500) return;
+  const d = await readRoom(currentRoom);
+  if(d) setState(d);
+}
+
+/* ========== 交互 ========== */
+function openSheet(m){
+  mode=m; picked = parseInt(localStorage.getItem('cw_me')||'0',10);
+  const sheet=$('#sheet'); sheet.classList.toggle('mode-out', m==='out');
+  $('#sheetTitle').textContent = m==='in'?'给树浇水':'从钱包取出';
+  $('#sheetSub').textContent = m==='in'?'这次是谁来浇水？':'输入要取出的金额';
+  $('#whoField').style.display = m==='in'?'':'none';
+  $('#amtField').style.display = m==='out'?'':'none';
+  $('#amount').value='';
+  renderNames();
+  $('#mask').classList.add('show');
+  if(m==='out') setTimeout(()=>$('#amount').focus(),300);
+}
+function closeSheet(){ $('#mask').classList.remove('show'); }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._tm); t._tm=setTimeout(()=>t.classList.remove('show'),1800); }
+async function copyInvite(){
+  const link = location.origin + location.pathname + '?room=' + currentRoom;
+  try{ await navigator.clipboard.writeText(link); toast('邀请链接已复制，发给 TA 吧'); }
+  catch(e){ toast('房间号：'+currentRoom); }
+}
+
+$('#btnIn').onclick=()=>openSheet('in');
+$('#btnOut').onclick=()=>openSheet('out');
+$('#btnCancel').onclick=closeSheet;
+$('#mask').onclick=e=>{ if(e.target.id==='mask') closeSheet(); };
+$('#roomChip').onclick=copyInvite;
+document.querySelectorAll('.who-opt').forEach(o=>o.onclick=()=>{ picked=Number(o.dataset.p); localStorage.setItem('cw_me', picked); renderNames(); });
+
+$('#btnConfirm').onclick=async ()=>{
+  if(mode==='in'){
+    const amount = Math.floor(Math.random()*16)+5; // 5~20 随机整数
+    const rec = {id:uid(), type:'in', partner:picked, amount, time:Date.now()};
+    const d = await mutateRoom(currentRoom, cur=>{ cur.records.push(rec); return cur; });
+    setState(d); toast('浇水 +¥'+amount+'，小树长大啦 🌱');
+    closeSheet();
+  } else {
+    const amt=parseFloat($('#amount').value);
+    if(!amt||amt<=0){ toast('请输入有效金额'); $('#amount').focus(); return; }
+    const rec = {id:uid(), type:'out', partner:0, amount:Math.round(amt*100)/100, time:Date.now()};
+    const d = await mutateRoom(currentRoom, cur=>{ cur.records.push(rec); return cur; });
+    setState(d); toast('已取出 ¥'+fmt(amt));
+    closeSheet();
+  }
+};
+$('#amount').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#btnConfirm').click(); });
+
+['name1','name2'].forEach((id,i)=>{
+  const el=$('#'+id);
+  el.addEventListener('change',async ()=>{
+    const v=el.value.trim(); if(!v){ el.value=state.partners[i]; return; }
+    const d=await mutateRoom(currentRoom, cur=>{ cur.partners[i]=v.slice(0,8); return cur; });
+    setState(d);
+  });
+  el.addEventListener('keydown',e=>{ if(e.key==='Enter') el.blur(); });
+});
+$('#resetBtn').onclick=async ()=>{
+  if(!confirm('确定清空本房间全部记录吗？小树会重新变成种子。')) return;
+  if(!confirm('再次确认：此操作不可恢复。')) return;
+  await putRoom(currentRoom, emptyData());
+  lastTotalIn=-1; loadData();
+};
+
+/* 房间选择交互 */
+$('#btnCreate').onclick=()=>{ $('#genRoomNum').textContent=genRoomNumber(); showRoomView('roomViewCreate'); };
+$('#btnCreateBack').onclick=()=>showRoomView('roomViewMain');
+$('#btnCreateConfirm').onclick=()=>enterRoom($('#genRoomNum').textContent);
+$('#btnJoinView').onclick=()=>{ $('#joinInput').value=''; showRoomView('roomViewJoin'); setTimeout(()=>$('#joinInput').focus(),300); };
+$('#btnJoinBack').onclick=()=>showRoomView('roomViewMain');
+$('#btnJoinConfirm').onclick=()=>{ const v=$('#joinInput').value.trim(); if(v) enterRoom(v); else toast('请输入房间号'); };
+$('#joinInput').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#btnJoinConfirm').click(); });
+$('#roomMask').onclick=e=>{ /* 房间选择层不允许点空白关闭，必须选一个 */ };
+
+/* 顶部品牌点击可切换房间 */
+$('.brand').style.cursor='pointer';
+$('.brand').onclick=openRoomPicker;
+
+/* ========== 启动 ========== */
+(function init(){
+  const urlRoom = new URL(location.href).searchParams.get('room');
+  const savedRoom = localStorage.getItem('cw_room');
+  const room = urlRoom || savedRoom;
+  if(room){
+    enterRoom(room);
+  } else {
+    openRoomPicker();
+  }
+  $('#loading').style.display='none';
+})();
+</script>
+</body>
+</html>
